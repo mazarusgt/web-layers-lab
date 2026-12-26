@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ผ่าตัดเว็บทีละชั้น — HTML, CSS, JS, JSON & หลังบ้าน</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --font-thai: 'Sarabun', 'Noto Sans Thai', 'Sukhumvit Set', 'Leelawadee UI', 'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    body {
+      font-family: var(--font-thai);
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* ----- UNSTYLED RAW HTML MODE (when CSS layer is OFF) ----- */
+    .raw-html-mode {
+      background: #ffffff;
+      color: #000000;
+      font-family: 'Times New Roman', Times, serif;
+      padding: 12px 14px;
+      border: 1px solid #999;
+      line-height: 1.35;
+    }
+    .raw-html-mode h3 {
+      font-size: 1.15rem;
+      font-weight: bold;
+      margin: 8px 0 6px;
+    }
+    .raw-html-mode p {
+      margin: 4px 0;
+      font-size: 0.95rem;
+    }
+    .raw-html-mode ul {
+      list-style: disc;
+      margin: 6px 0 10px 22px;
+      padding: 0;
+    }
+    .raw-html-mode li {
+      margin: 2px 0;
+      font-size: 0.92rem;
+    }
+    .raw-html-mode .raw-tile-current {
+      text-decoration: underline;
+      font-weight: bold;
+    }
+    .raw-html-mode button {
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      padding: 2px 8px;
+      margin: 4px 4px 4px 0;
+      background: #e5e5e5;
+      color: #000;
+      border: 2px outset #bdbdbd;
+      border-radius: 0;
+      cursor: pointer;
+    }
+    .raw-html-mode button:active {
+      border-style: inset;
+    }
+
+    /* ----- STYLED CSS MODE (when CSS layer is ON) ----- */
+    .styled-mode {
+      background: linear-gradient(155deg, #ecfdf5 0%, #f0f9ff 55%, #fffbeb 100%);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid #cbd5e1;
+      transition: all 0.35s ease;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .board-tile {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      position: relative;
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .board-tile.is-current {
+      border-color: #6366f1;
+      background: #eef2ff;
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.2);
+    }
+    .board-tile.is-owned {
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+    .board-tile.is-current.is-owned {
+      border-color: #4f46e5;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25);
+    }
+    .btn-roll {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 18px;
+      box-shadow: 0 6px 14px rgba(234, 88, 12, 0.28);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+    .btn-roll:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+    .btn-roll:active {
+      transform: translateY(1px) scale(0.98);
+    }
+    .btn-buy {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 16px;
+      box-shadow: 0 6px 14px rgba(5, 150, 105, 0.24);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-buy:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    @keyframes dicePop {
+      0% { transform: scale(1) rotate(0deg); }
+      30% { transform: scale(1.22) rotate(-14deg); }
+      60% { transform: scale(1.18) rotate(14deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .dice-animate {
+      animation: dicePop 0.42s ease;
+    }
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: slideFadeIn 0.25s ease;
+    }
+
+    /* Syntax highlight helpers */
+    .tok-tag { color: #7dd3fc; }
+    .tok-attr { color: #c4b5fd; }
+    .tok-str { color: #86efac; }
+    .tok-kw { color: #fda4af; }
+    .tok-num { color: #fcd34d; }
+    .tok-com { color: #94a3b8; font-style: italic; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all"></div>
+
+  <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">
+
+    <!-- Header -->
+    <header class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-700 mb-2">
+          <span>🧪</span> ห้องทดลองโครงสร้างเว็บ
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          ผ่าตัดเว็บทีละชั้น <span class="text-indigo-600">มินิเกมเศรษฐี 🎲</span>
+        </h1>
+        <p class="mt-1 text-sm text-slate-600">
+          ลองเปิด-ปิดทีละไฟล์เพื่อดูด้วยตาตัวเองว่า HTML, CSS, JS, JSON และหลังบ้านทำหน้าที่ต่างกันยังไง
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-mute" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 transition">
+          🔊 เสียง: เปิด
+        </button>
+        <button id="btn-all-on" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-md shadow-indigo-200 hover:bg-indigo-700 transition">
+          ✨ เปิดทุกตัวพร้อมกัน
+        </button>
+      </div>
+    </header>
+
+    <!-- Step Presets Bar -->
+    <section class="mb-4 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">🎬 กดไล่ทีละขั้น (หรือเลือกเปิด-ปิดเองด้านล่าง)</span>
+        <span id="active-count-badge" class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">เปิดอยู่ 1/5 ไฟล์</span>
+      </div>
+      <div class="flex flex-wrap gap-2" id="step-buttons">
+        <button data-step="1" type="button" class="step-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">1. แค่ HTML 🦴</button>
+        <button data-step="2" type="button" class="step-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">2. + CSS 🎨</button>
+        <button data-step="3" type="button" class="step-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">3. + JS 🧠</button>
+        <button data-step="4" type="button" class="step-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">4. + JSON 📦</button>
+        <button data-step="5" type="button" class="step-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">5. + หลังบ้าน & DB ⚙️</button>
+      </div>
+
+      <!-- Individual Layer Toggles -->
+      <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" id="layer-toggles"></div>
+    </section>
+
+    <!-- Dynamic Status Explanation Banner -->
+    <div id="status-banner" class="mb-5 flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-950 shadow-sm">
+      <span id="status-emoji" class="text-xl leading-none mt-0.5">🦴</span>
+      <div class="min-w-0">
+        <p id="status-title" class="font-bold"></p>
+        <p id="status-desc" class="mt-0.5 text-xs sm:text-sm text-indigo-900/80"></p>
+      </div>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+
+      <!-- Left: Live Interactive Browser Preview -->
+      <section class="lg:col-span-6 flex flex-col gap-4">
+        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <!-- Fake Browser Chrome -->
+          <div class="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-100 px-3.5 py-2.5">
+            <div class="flex items-center gap-1.5">
+              <span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+            </div>
+            <div id="browser-url" class="mono flex-1 truncate rounded-lg bg-white px-3 py-1 text-center text-xs text-slate-600 border border-slate-200">
+              file:///mini-monopoly/index.html
+            </div>
+            <button id="btn-sim-refresh" type="button" title="จำลองการรีเฟรชหน้าเว็บ (F5)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+              🔄 F5
+            </button>
+          </div>
+
+          <!-- Actual Live Preview Surface -->
+          <div class="p-4 sm:p-5 bg-slate-50/70 min-h-[340px]">
+            <div id="preview-surface"></div>
+          </div>
+
+          <!-- Preview Action Hint Footer -->
+          <div id="preview-footer" class="border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <span id="preview-hint">ลองกดปุ่มทอยเต๋าดูสิ แล้วดูว่าเกิดอะไรขึ้น!</span>
+            <button id="btn-reset-game" type="button" class="font-bold text-rose-600 hover:text-rose-700 hover:underline">
+              ล้างเกมเริ่มใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- JSON Theme Switcher Card (shown clearly when JSON layer is ON) -->
+        <div id="json-control-card" class="hidden rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm fade-in">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-amber-950">📦 สลับชุดข้อมูลจาก <span class="mono">board.json</span></h3>
+              <p class="text-xs text-amber-800">เปลี่ยนข้อมูลทั้งกระดานได้ทันที โดยไม่ต้องแก้โค้ด HTML/CSS/JS เลย!</p>
+            </div>
+            <div class="flex gap-2">
+              <button data-theme="bkk" type="button" class="theme-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">🏙️ กรุงเทพฯ</button>
+              <button data-theme="food" type="button" class="theme-btn rounded-xl border px-3 py-1.5 text-xs font-bold transition">🍜 ของกินหน้าปากซอย</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulated Backend & Database Panel -->
+        <div id="backend-panel" class="hidden overflow-hidden rounded-2xl border border-purple-200 bg-white shadow-sm fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 bg-purple-50 px-4 py-2.5">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h3 class="text-sm font-bold text-purple-950">⚙️ หลังบ้านจำลอง (<span class="mono">server.py</span> + <span class="mono">game.db</span>)</h3>
+            </div>
+            <span class="rounded-full bg-purple-100 px-2.5 py-0.5 text-[11px] font-bold text-purple-700">บันทึกถาวร (ลองกด 🔄 F5 ดู!)</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2">
+            <!-- Server Request Log -->
+            <div>
+              <p class="mb-1.5 text-xs font-bold text-slate-600">📡 บันทึกการคุยกับเซิร์ฟเวอร์ (API Log)</p>
+              <div id="server-logs" class="mono h-36 overflow-y-auto rounded-xl bg-slate-900 p-2.5 text-[11px] leading-relaxed text-slate-200"></div>
+            </div>
+
+            <!-- Simulated Database Table -->
+            <div>
+              <p class="mb-1.5 text-xs font-bold text-slate-600">🗄️ ตารางข้อมูลในฐานข้อมูล (<span class="mono">game.db</span>)</p>
+              <div class="h-36 overflow-y-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left text-[11px]">
+                  <thead class="bg-slate-100 text-slate-600 sticky top-0">
+                    <tr>
+                      <th class="px-2 py-1.5 font-bold">#</th>
+                      <th class="px-2 py-1.5 font-bold">รายการ</th>
+                      <th class="px-2 py-1.5 font-bold text-right">เงินคงเหลือ</th>
+                    </tr>
+                  </thead>
+                  <tbody id="db-rows" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Code Inspector -->
+      <section class="lg:col-span-6 flex flex-col">
+        <div class="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-lg">
+          <!-- File Tabs -->
+          <div class="flex items-center gap-1 overflow-x-auto border-b border-slate-700/80 bg-slate-950 px-2 pt-2" id="code-tabs"></div>
+
+          <!-- Active File Summary Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="code-file-badge" class="rounded-md px-2 py-0.5 text-[11px] font-bold"></span>
+              <span id="code-file-desc" class="truncate text-xs text-slate-300"></span>
+            </div>
+            <button id="btn-toggle-active-code" type="button" class="rounded-lg border px-2.5 py-1 text-[11px] font-bold transition"></button>
+          </div>
+
+          <!-- Code Body -->
+          <div class="flex-1 overflow-auto p-4">
+            <pre id="code-display" class="mono text-xs leading-relaxed text-slate-100 whitespace-pre-wrap break-words"></pre>
+          </div>
+
+          <!-- Bottom Mini Legend -->
+          <div class="border-t border-slate-800 bg-slate-950/90 px-4 py-2.5 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <span id="code-tip">💡 แตะสลับแท็บไฟล์ด้านบนเพื่อดูโค้ดแต่ละส่วนได้เลย</span>
+            <span class="text-slate-500">จำลองในหน้าเดียวเพื่อให้ทดลองง่าย</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Quick Summary Matrix -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <h2 class="text-sm font-extrabold text-slate-800 mb-3">📋 สรุปหน้าที่ของแต่ละไฟล์ (จำง่ายใน 1 นาที)</h2>
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+          <div class="text-xs font-extrabold text-sky-900">🦴 index.html</div>
+          <p class="mt-1 text-[11px] text-sky-800">วางโครงสร้าง ปุ่ม ช่องกระดาน เหมือนโครงบ้านเปล่า ๆ</p>
+        </div>
+        <div class="rounded-xl border border-pink-200 bg-pink-50/70 p-3">
+          <div class="text-xs font-extrabold text-pink-900">🎨 style.css</div>
+          <p class="mt-1 text-[11px] text-pink-800">แต่งสี ฟอนต์ มุมโค้ง เงา จัดกระดานให้เป็นตารางสวย ๆ</p>
+        </div>
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+          <div class="text-xs font-extrabold text-emerald-900">🧠 app.js</div>
+          <p class="mt-1 text-[11px] text-emerald-800">ทำให้กดทอยเต๋า เดินหมาก จ่ายเงิน ซื้อที่ดินได้จริง</p>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+          <div class="text-xs font-extrabold text-amber-900">📦 board.json</div>
+          <p class="mt-1 text-[11px] text-amber-800">เก็บชื่อช่องและราคา แยกไว้จะได้เปลี่ยนธีมได้ทันที</p>
+        </div>
+        <div class="rounded-xl border border-purple-200 bg-purple-50/70 p-3">
+          <div class="text-xs font-extrabold text-purple-900">⚙️ server + db</div>
+          <p class="mt-1 text-[11px] text-purple-800">เช็กความถูกต้องและเซฟข้อมูลถาวร กด F5 ก็ไม่หาย</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ---------- Datasets ----------
+    const FALLBACK_TILES = [
+      { id: 0, name: 'จุดเริ่มต้น', icon: '🏁', price: 0, type: 'start' },
+      { id: 1, name: 'ช่องที่ 1', icon: '📍', price: 200, type: 'land' },
+      { id: 2, name: 'ช่องที่ 2', icon: '📍', price: 300, type: 'land' },
+      { id: 3, name: 'ช่องที่ 3', icon: '🎁', price: 0, type: 'bonus' },
+      { id: 4, name: 'ช่องที่ 4', icon: '📍', price: 400, type: 'land' },
+      { id: 5, name: 'ช่องที่ 5', icon: '📍', price: 500, type: 'land' },
+    ];
+
+    const JSON_THEMES = {
+      bkk: {
+        label: 'กรุงเทพฯ 🏙️',
+        tiles: [
+          { id: 0, name: 'จุดเริ่มต้น', icon: '🏁', price: 0, type: 'start' },
+          { id: 1, name: 'เยาวราช', icon: '🏮', price: 300, type: 'land' },
+          { id: 2, name: 'สยาม', icon: '🛍️', price: 500, type: 'land' },
+          { id: 3, name: 'การ์ดโอกาส', icon: '🎁', price: 0, type: 'bonus' },
+          { id: 4, name: 'จตุจักร', icon: '🛒', price: 400, type: 'land' },
+          { id: 5, name: 'สุขุมวิท', icon: '🏙️', price: 600, type: 'land' },
+        ]
+      },
+      food: {
+        label: 'ของกินหน้าปากซอย 🍜',
+        tiles: [
+          { id: 0, name: 'เริ่มหิว', icon: '🍽️', price: 0, type: 'start' },
+          { id: 1, name: 'ชานมไข่มุก', icon: '🧋', price: 200, type: 'land' },
+          { id: 2, name: 'หมูปิ้งนมสด', icon: '🍢', price: 250, type: 'land' },
+          { id: 3, name: 'ได้คูปองฟรี', icon: '🎫', price: 0, type: 'bonus' },
+          { id: 4, name: 'ก๋วยเตี๋ยวเรือ', icon: '🍜', price: 350, type: 'land' },
+          { id: 5, name: 'บิงซูมะม่วง', icon: '🍧', price: 450, type: 'land' },
+        ]
+      }
+    };
+
+    const LAYER_META = [
+      { key: 'html', file: 'index.html', label: 'HTML', icon: '🦴', role: 'โครงสร้าง', color: 'sky', locked: true },
+      { key: 'css', file: 'style.css', label: 'CSS', icon: '🎨', role: 'ความสวย', color: 'pink', locked: false },
+      { key: 'js', file: 'app.js', label: 'JS', icon: '🧠', role: 'กดแล้วทำงาน', color: 'emerald', locked: false },
+      { key: 'json', file: 'board.json', label: 'JSON', icon: '📦', role: 'คลังข้อมูล', color: 'amber', locked: false },
+      { key: 'backend', file: 'server.py + db', label: 'หลังบ้าน', icon: '⚙️', role: 'เซฟถาวร', color: 'purple', locked: false },
+    ];
+
+    // ---------- App State ----------
+    const state = {
+      layers: { html: true, css: false, js: false, json: false, backend: false },
+      activeTab: 'html',
+      jsonTheme: 'bkk',
+      muted: false,
+      // Front-end live game state
+      money: 1500,
+      pos: 0,
+      dice: null,
+      owned: [], // tile ids
+      lastMsg: 'ยังไม่ได้ทอยเต๋า',
+      isRolling: false,
+      // Simulated persistent DB state
+      db: {
+        money: 1500,
+        pos: 0,
+        owned: [],
+        history: [
+          { seq: 1, action: 'สร้างบัญชีผู้เล่น', money: 1500 }
+        ]
+      },
+      serverLogs: [
+        '[READY] server.py รอรับคำสั่งอยู่ที่พอร์ตจำลอง...'
+      ],
+      toastTimer: null,
+    };
+
+    // ---------- Helpers ----------
+    function getTiles() {
+      return state.layers.json ? JSON_THEMES[state.jsonTheme].tiles : FALLBACK_TILES;
+    }
+
+    function playBeep(freq = 440, duration = 0.08, type = 'sine') {
+      if (state.muted) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+        osc.stop(ctx.currentTime + duration + 0.01);
+      } catch (e) {}
+    }
+
+    function showToast(msg, tone = 'dark') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-xl transition-all fade-in ' +
+        (tone === 'warn' ? 'bg-amber-600 text-white' : tone === 'ok' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white');
+      el.classList.remove('hidden');
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function addServerLog(line) {
+      const time = new Date().toLocaleTimeString('th-TH', { hour12: false });
+      state.serverLogs.unshift(`[${time}] ${line}`);
+      if (state.serverLogs.length > 25) state.serverLogs.pop();
+    }
+
+    function syncToDb(actionText) {
+      state.db.money = state.money;
+      state.db.pos = state.pos;
+      state.db.owned = [...state.owned];
+      state.db.history.unshift({
+        seq: state.db.history.length + 1,
+        action: actionText,
+        money: state.money
+      });
+      if (state.db.history.length > 20) state.db.history.pop();
+    }
+
+    // ---------- Game Actions ----------
+    function handleRollDice() {
+      if (!state.layers.js) {
+        playBeep(190, 0.12, 'sawtooth');
+        showToast('ปุ่มยังไม่ทำงาน! เพราะยังไม่ได้เปิดไฟล์ app.js 🧠', 'warn');
+        return;
+      }
+      if (state.isRolling) return;
+      state.isRolling = true;
+
+      const roll = Math.floor(Math.random() * 6) + 1;
+      const tiles = getTiles();
+      const nextPos = (state.pos + roll) % tiles.length;
+      const passedStart = (state.pos + roll) >= tiles.length;
+
+      playBeep(520, 0.06, 'triangle');
+      setTimeout(() => playBeep(680, 0.08, 'triangle'), 70);
+
+      state.dice = roll;
+      state.pos = nextPos;
+      if (passedStart) {
+        state.money += 300;
+      }
+
+      const tile = tiles[nextPos];
+      if (tile.type === 'bonus') {
+        state.money += 250;
+        state.lastMsg = `ทอยได้ ${roll} 🎲 ตกช่อง "${tile.name}" รับโบนัส +250฿!`;
+        if (state.layers.backend) {
+          addServerLog(`POST /api/roll (${roll}) → 200 OK · โบนัส +250฿`);
+          syncToDb(`รับโบนัส ${tile.name} (+250฿)`);
+        }
+      } else if (passedStart) {
+        state.lastMsg = `ทอยได้ ${roll} 🎲 วนผ่านจุดเริ่มต้น +300฿ · ตอนนี้อยู่ที่ "${tile.name}"`;
+        if (state.layers.backend) {
+          addServerLog(`POST /api/roll (${roll}) → 200 OK · ผ่านจุดเริ่ม +300฿`);
+          syncToDb(`ทอยได้ ${roll} → ${tile.name}`);
+        }
+      } else {
+        state.lastMsg = `ทอยได้ ${roll} 🎲 เดินมาตกที่ "${tile.name}"`;
+        if (state.layers.backend) {
+          addServerLog(`POST /api/roll (${roll}) → 200 OK · ตำแหน่ง #${nextPos}`);
+          syncToDb(`ทอยได้ ${roll} → ${tile.name}`);
+        }
+      }
+
+      state.isRolling = false;
+      renderPreview();
+      if (state.layers.backend) renderBackendPanel();
+
+      // Re-trigger dice pop animation
+      const diceEl = document.getElementById('dice-display');
+      if (diceEl) {
+        diceEl.classList.remove('dice-animate');
+        void diceEl.offsetWidth;
+        diceEl.classList.add('dice-animate');
+      }
+    }
+
+    function handleBuyTile() {
+      if (!state.layers.js) {
+        playBeep(190, 0.12, 'sawtooth');
+        showToast('ปุ่มซื้อยังไม่ทำงาน! ต้องเปิด app.js ก่อนนะครับ 🧠', 'warn');
+        return;
+      }
+      const tiles = getTiles();
+      const tile = tiles[state.pos];
+      if (tile.type !== 'land' || state.owned.includes(tile.id)) return;
+      if (state.money < tile.price) {
+        playBeep(210, 0.14, 'sawtooth');
+        showToast(`เงินไม่พอซื้อ ${tile.name} (${tile.price}฿)`, 'warn');
+        if (state.layers.backend) {
+          addServerLog(`POST /api/buy (tile=${tile.id}) → 400 เงินไม่พอ`);
+          renderBackendPanel();
+        }
+        return;
+      }
+
+      state.money -= tile.price;
+      state.owned.push(tile.id);
+      state.lastMsg = `ซื้อ "${tile.name}" สำเร็จ! จ่ายไป ${tile.price}฿ 🏠`;
+      playBeep(660, 0.08, 'sine');
+      setTimeout(() => playBeep(880, 0.12, 'sine'), 80);
+
+      if (state.layers.backend) {
+        addServerLog(`POST /api/buy (${tile.name}) → 200 OK · ตัดเงิน & เซฟลง DB`);
+        syncToDb(`ซื้อ ${tile.name} (-${tile.price}฿)`);
+        renderBackendPanel();
+      }
+      showToast(`ซื้อ ${tile.name} เรียบร้อย!`, 'ok');
+      renderPreview();
+    }
+
+    function handleSimRefresh() {
+      playBeep(360, 0.08, 'sine');
+      if (state.layers.backend) {
+        state.money = state.db.money;
+        state.pos = state.db.pos;
+        state.owned = [...state.db.owned];
+        state.lastMsg = 'รีเฟรชหน้าแล้ว แต่ข้อมูลยังอยู่ครบเพราะโหลดกลับมาจาก game.db ✅';
+        addServerLog('GET /api/state → 200 OK · โหลดข้อมูลจากฐานข้อมูล');
+        renderBackendPanel();
+        showToast('กด F5 แล้ว ข้อมูลไม่หาย! เพราะมี Database เก็บไว้ให้ 🗄️', 'ok');
+      } else {
+        state.money = 1500;
+        state.pos = 0;
+        state.dice = null;
+        state.owned = [];
+        state.lastMsg = 'รีเฟรชหน้าแล้ว ข้อมูลหายหมด! เพราะยังไม่มี Database';
+        showToast('กด F5 แล้วข้อมูลรีเซ็ตหมดเลย! ลองเปิด "หลังบ้าน + DB" ดูสิ', 'warn');
+      }
+      renderPreview();
+    }
+
+    function handleResetGame() {
+      state.money = 1500;
+      state.pos = 0;
+      state.dice = null;
+      state.owned = [];
+      state.lastMsg = 'เริ่มเกมใหม่แล้ว! พร้อมทอยเต๋า';
+      state.db = {
+        money: 1500,
+        pos: 0,
+        owned: [],
+        history: [{ seq: 1, action: 'รีเซ็ตเกมใหม่', money: 1500 }]
+      };
+      state.serverLogs = ['[RESET] ล้างข้อมูลใน game.db เรียบร้อย'];
+      renderPreview();
+      if (state.layers.backend) renderBackendPanel();
+      showToast('ล้างเกมเริ่มใหม่แล้วครับ');
+    }
+
+    // ---------- Code Snippets ----------
+    function getCodeSnippet(key) {
+      const tiles = getTiles();
+      const themeSample = JSON.stringify(
+        tiles.slice(0, 3).map(t => ({ id: t.id, name: t.name, price: t.price })),
+        null, 2
+      );
+
+      if (key === 'html') {
+        return `<span class="tok-com">&lt;!-- index.html : วางโครงสร้างหน้าเว็บ (ยังไม่มีสี ยังกดไม่ไป) --&gt;</span>
+<span class="tok-tag">&lt;div</span> <span class="tok-attr">id</span>=<span class="tok-str">"game"</span><span class="tok-tag">&gt;</span>
+  <span class="tok-tag">&lt;h3&gt;</span>มินิเกมเศรษฐี<span class="tok-tag">&lt;/h3&gt;</span>
+  <span class="tok-tag">&lt;p&gt;</span>เงินของคุณ: <span class="tok-tag">&lt;span</span> <span class="tok-attr">id</span>=<span class="tok-str">"money"</span><span class="tok-tag">&gt;</span>1500<span class="tok-tag">&lt;/span&gt;</span> บาท<span class="tok-tag">&lt;/p&gt;</span>
+
+  <span class="tok-tag">&lt;ul</span> <span class="tok-attr">id</span>=<span class="tok-str">"board"</span><span class="tok-tag">&gt;</span>
+    <span class="tok-tag">&lt;li&gt;</span>${tiles[0].name}<span class="tok-tag">&lt;/li&gt;</span>
+    <span class="tok-tag">&lt;li&gt;</span>${tiles[1].name} (${tiles[1].price}฿)<span class="tok-tag">&lt;/li&gt;</span>
+    <span class="tok-tag">&lt;li&gt;</span>${tiles[2].name} (${tiles[2].price}฿)<span class="tok-tag">&lt;/li&gt;</span>
+  <span class="tok-tag">&lt;/ul&gt;</span>
+
+  <span class="tok-tag">&lt;button</span> <span class="tok-attr">id</span>=<span class="tok-str">"roll-btn"</span><span class="tok-tag">&gt;</span>ทอยเต๋า<span class="tok-tag">&lt;/button&gt;</span>
+  <span class="tok-tag">&lt;button</span> <span class="tok-attr">id</span>=<span class="tok-str">"buy-btn"</span><span class="tok-tag">&gt;</span>ซื้อที่ดิน<span class="tok-tag">&lt;/button&gt;</span>
+<span class="tok-tag">&lt;/div&gt;</span>`;
+      }
+
+      if (key === 'css') {
+        return `<span class="tok-com">/* style.css : แต่งหน้าตาให้กระดานดูดี น่ากด */</span>
+<span class="tok-tag">#board</span> {
+  <span class="tok-attr">display</span>: <span class="tok-str">grid</span>;
+  <span class="tok-attr">grid-template-columns</span>: repeat(<span class="tok-num">3</span>, <span class="tok-num">1</span>fr);
+  <span class="tok-attr">gap</span>: <span class="tok-num">10</span>px;
+}
+
+<span class="tok-tag">.tile</span> {
+  <span class="tok-attr">background</span>: <span class="tok-str">white</span>;
+  <span class="tok-attr">border-radius</span>: <span class="tok-num">14</span>px;
+  <span class="tok-attr">border</span>: <span class="tok-num">2</span>px solid <span class="tok-str">#e2e8f0</span>;
+  <span class="tok-attr">padding</span>: <span class="tok-num">10</span>px;
+}
+
+<span class="tok-tag">#roll-btn</span> {
+  <span class="tok-attr">background</span>: <span class="tok-str">#f97316</span>; <span class="tok-com">/* สีส้มเด่น */</span>
+  <span class="tok-attr">color</span>: <span class="tok-str">white</span>;
+  <span class="tok-attr">border-radius</span>: <span class="tok-num">12</span>px;
+}`;
+      }
+
+      if (key === 'js') {
+        return `<span class="tok-com">// app.js : สมองหน้าบ้าน ทำให้กดทอยเต๋า &amp; ซื้อที่ดินได้จริง</span>
+<span class="tok-kw">let</span> money = <span class="tok-num">1500</span>;
+<span class="tok-kw">let</span> pos = <span class="tok-num">0</span>;
+
+<span class="tok-kw">function</span> rollDice() {
+  <span class="tok-kw">const</span> roll = Math.floor(Math.random() * <span class="tok-num">6</span>) + <span class="tok-num">1</span>;
+  pos = (pos + roll) % board.length;
+  updateScreen(<span class="tok-str">"ทอยได้ "</span> + roll + <span class="tok-str">"!"</span>);
+}
+
+<span class="tok-kw">function</span> buyTile(tile) {
+  <span class="tok-kw">if</span> (money >= tile.price) {
+    money -= tile.price;
+    owned.push(tile.id);
+    updateScreen(<span class="tok-str">"ซื้อ "</span> + tile.name + <span class="tok-str">" แล้ว!"</span>);
+  }
+}`;
+      }
+
+      if (key === 'json') {
+        return `<span class="tok-com">// board.json : แยกข้อมูลออกมาไว้ต่างหาก (ธีมปัจจุบัน: ${JSON_THEMES[state.jsonTheme].label})</span>
+${themeSample.replace(/"([^"]+)":/g, '<span class="tok-attr">"$1"</span>:').replace(/: "([^"]+)"/g, ': <span class="tok-str">"$1"</span>').replace(/: (\d+)/g, ': <span class="tok-num">$1</span>')}`;
+      }
+
+      return `<span class="tok-com"># server.py : หลังบ้านตรวจเงินจริง &amp; เซฟลงฐานข้อมูล game.db</span>
+<span class="tok-kw">@app.post</span>(<span class="tok-str">"/api/buy"</span>)
+<span class="tok-kw">def</span> buy_property(player_id, tile_id):
+    player = db.get_player(player_id)
+    tile = db.get_tile(tile_id)
+
+    <span class="tok-com"># ป้องกันการโกงราคาฝั่งหน้าเว็บ</span>
+    <span class="tok-kw">if</span> player.money &lt; tile.price:
+        <span class="tok-kw">return</span> {<span class="tok-str">"error"</span>: <span class="tok-str">"เงินไม่พอ"</span>}, <span class="tok-num">400</span>
+
+    player.money -= tile.price
+    db.save_history(player_id, <span class="tok-str">f"ซื้อ {tile.name}"</span>)
+    <span class="tok-kw">return</span> {<span class="tok-str">"ok"</span>: <span class="tok-kw">True</span>, <span class="tok-str">"money"</span>: player.money}`;
+    }
+
+    function getStatusInfo() {
+      const { css, js, json, backend } = state.layers;
+      if (!css && !js && !json && !backend) {
+        return {
+          emoji: '🦴',
+          title: 'ตอนนี้มีแค่ index.html (โครงสร้างเปล่า ๆ)',
+          desc: 'เห็นเป็นตัวหนังสือดำ ๆ บนพื้นขาว ปุ่มสี่เหลี่ยมแบบเก่า และกดทอยเต๋าแล้วไม่มีอะไรเกิดขึ้น — ลองกดเปิด "2. + CSS 🎨" ดูความเปลี่ยนแปลงได้เลย!'
+        };
+      }
+      if (css && !js && !json && !backend) {
+        return {
+          emoji: '🎨',
+          title: 'เพิ่ม style.css แล้ว — หน้าตาสวยขึ้นผิดหูผิดตา!',
+          desc: 'รายการธรรมดากลายเป็นกระดานเกมน่ารัก ๆ ปุ่มมีสีสันน่ากด แต่ลองกดปุ่มทอยเต๋าดูก่อนสิ… ยังนิ่งอยู่เลย! ต้องเพิ่ม app.js เพื่อให้มันทำงานได้'
+        };
+      }
+      if (css && js && !json && !backend) {
+        return {
+          emoji: '🧠',
+          title: 'เพิ่ม app.js แล้ว — ตอนนี้เล่นได้จริงแล้ว! 🎲',
+          desc: 'ลองกด "ทอยเต๋า" และ "ซื้อที่ดิน" ได้เลย! แต่ลองกดปุ่ม 🔄 F5 (รีเฟรช) ที่มุมขวาบนดูนะ เงินกับที่ดินจะรีเซ็ตหายหมดเพราะยังไม่มีหลังบ้าน'
+        };
+      }
+      if (css && js && json && !backend) {
+        return {
+          emoji: '📦',
+          title: 'เพิ่ม board.json แล้ว — เปลี่ยนข้อมูลทั้งเกมได้ในคลิกเดียว!',
+          desc: 'สังเกตกล่องสีเหลืองด้านซ้าย ลองสลับธีมระหว่าง "กรุงเทพฯ" กับ "ของกินหน้าปากซอย" ดูสิ หน้าตาและกติกาเดิมหมด แต่เนื้อหาเปลี่ยนทั้งกระดาน'
+        };
+      }
+      if (css && js && json && backend) {
+        return {
+          emoji: '🚀',
+          title: 'เปิดครบทั้ง 5 ไฟล์แล้ว — นี่คือ Full Stack ตัวจริง!',
+          desc: 'สวย (CSS) + เล่นได้ (JS) + เปลี่ยนข้อมูลได้ (JSON) + บันทึกถาวร (Backend & DB) ลองซื้อที่ดินแล้วกด 🔄 F5 ดูสิ คราวนี้ข้อมูลไม่หายแล้ว!'
+        };
+      }
+      if (!css && js) {
+        return {
+          emoji: '🤯',
+          title: 'ไม่มี CSS แต่มี JS — เล่นได้จริงแต่น่าเกลียดหน่อย!',
+          desc: 'พิสูจน์ให้เห็นชัด ๆ เลยว่า HTML + JS ทำงานได้ครบนะ (ลองกดทอยเต๋าดูได้!) แค่หน้าตามันไม่สวยเพราะปิด style.css อยู่'
+        };
+      }
+      return {
+        emoji: '🧪',
+        title: 'โหมดทดลองเปิด-ปิดอิสระ',
+        desc: 'ลองกดเล่นปุ่มทอยเต๋า ซื้อที่ดิน หรือกด 🔄 F5 เพื่อสังเกตว่าไฟล์ไหนที่เปิดอยู่กำลังช่วยอะไรบ้าง'
+      };
+    }
+
+    // ---------- Rendering ----------
+    function renderLayerControls() {
+      const togglesEl = document.getElementById('layer-toggles');
+      const colorMap = {
+        sky: 'border-sky-300 bg-sky-50 text-sky-900',
+        pink: 'border-pink-300 bg-pink-50 text-pink-900',
+        emerald: 'border-emerald-300 bg-emerald-50 text-emerald-900',
+        amber: 'border-amber-300 bg-amber-50 text-amber-900',
+        purple: 'border-purple-300 bg-purple-50 text-purple-900',
+      };
+
+      togglesEl.innerHTML = LAYER_META.map(m => {
+        const isOn = state.layers[m.key];
+        const activeStyle = isOn ? colorMap[m.color] + ' shadow-sm ring-1 ring-inset ring-black/5' : 'border-slate-200 bg-slate-50 text-slate-400';
+        return `
+          <button data-toggle="${m.key}" type="button" class="flex items-center justify-between rounded-xl border px-3 py-2 text-left transition ${activeStyle} ${m.locked ? 'cursor-default' : 'hover:brightness-95'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold">
+                <span>${m.icon}</span>
+                <span>${m.label}</span>
+              </div>
+              <div class="truncate text-[10px] opacity-80">${m.role}</div>
+            </div>
+            <span class="ml-2 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${isOn ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-500'}">
+              ${m.locked ? 'ฐาน' : (isOn ? 'ON' : 'OFF')}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      const onCount = Object.values(state.layers).filter(Boolean).length;
+      document.getElementById('active-count-badge').textContent = `เปิดอยู่ ${onCount}/5 ไฟล์`;
+
+      // Highlight matching step button
+      const stepBtns = document.querySelectorAll('.step-btn');
+      const { css, js, json, backend } = state.layers;
+      let activeStep = 0;
+      if (!css && !js && !json && !backend) activeStep = 1;
+      else if (css && !js && !json && !backend) activeStep = 2;
+      else if (css && js && !json && !backend) activeStep = 3;
+      else if (css && js && json && !backend) activeStep = 4;
+      else if (css && js && json && backend) activeStep = 5;
+
+      stepBtns.forEach(btn => {
+        const s = Number(btn.dataset.step);
+        if (s === activeStep) {
+          btn.className = 'step-btn rounded-xl border border-indigo-600 bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition';
+        } else {
+          btn.className = 'step-btn rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-50 transition';
+        }
+      });
+
+      togglesEl.querySelectorAll('[data-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.toggle;
+          if (key === 'html') {
+            showToast('index.html เป็นโครงฐานของหน้าเว็บ ปิดไม่ได้ครับ 🦴');
+            return;
+          }
+          state.layers[key] = !state.layers[key];
+          state.activeTab = key;
+          playBeep(state.layers[key] ? 580 : 320, 0.06, 'sine');
+          if (key === 'backend' && state.layers.backend) {
+            state.db.money = state.money;
+            state.db.pos = state.pos;
+            state.db.owned = [...state.owned];
+            addServerLog('[ONLINE] เชื่อมต่อ server.py และ game.db แล้ว');
+          }
+          if (key === 'json') {
+            state.owned = [];
+            state.pos = 0;
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderStatusBanner() {
+      const info = getStatusInfo();
+      document.getElementById('status-emoji').textContent = info.emoji;
+      document.getElementById('status-title').textContent = info.title;
+      document.getElementById('status-desc').textContent = info.desc;
+
+      const urlParts = ['index.html'];
+      if (state.layers.css) urlParts.push('css');
+      if (state.layers.js) urlParts.push('js');
+      if (state.layers.json) urlParts.push('json');
+      const urlEl = document.getElementById('browser-url');
+      urlEl.textContent = state.layers.backend
+        ? 'https://mini-monopoly.app/play (เชื่อมหลังบ้านแล้ว)'
+        : `file:///mini-monopoly/${urlParts[0]} (${urlParts.length} ส่วน)`;
+    }
+
+    function renderPreview() {
+      const surface = document.getElementById('preview-surface');
+      const tiles = getTiles();
+      const currentTile = tiles[state.pos];
+      const canBuy = currentTile.type === 'land' && !state.owned.includes(currentTile.id);
+      const useCss = state.layers.css;
+
+      if (!useCss) {
+        // Pure raw unstyled HTML look
+        surface.innerHTML = `
+          <div class="raw-html-mode">
+            <h3>มินิเกมเศรษฐี${state.layers.json ? ' - ' + JSON_THEMES[state.jsonTheme].label : ''}</h3>
+            <p>เงินของคุณ: <b>${state.money}</b> บาท | ที่ดินที่มี: ${state.owned.length} แห่ง</p>
+            <p>เต๋าล่าสุด: ${state.dice ?? '-'}</p>
+            <p>สถานะ: ${state.lastMsg}</p>
+            <ul>
+              ${tiles.map(t => {
+                const here = t.id === state.pos;
+                const own = state.owned.includes(t.id);
+                return `<li class="${here ? 'raw-tile-current' : ''}">
+                  ${here ? '[อยู่ตรงนี้] ' : ''}${t.name}${t.price > 0 ? ' (' + t.price + ' บาท)' : ''}${own ? ' [ซื้อแล้ว]' : ''}
+                </li>`;
+              }).join('')}
+            </ul>
+            <div>
+              <button id="preview-roll-btn" type="button">ทอยเต๋า</button>
+              <button id="preview-buy-btn" type="button" ${canBuy ? '' : 'disabled'}>ซื้อที่ดิน</button>
+            </div>
+          </div>
+        `;
+      } else {
+        // Polished styled UI mode
+        surface.innerHTML = `
+          <div class="styled-mode">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-lg">🎲</span>
+                  <h3 class="text-base font-extrabold text-slate-900">มินิเกมเศรษฐี</h3>
+                  ${state.layers.json ? `<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">${JSON_THEMES[state.jsonTheme].label}</span>` : ''}
+                </div>
+                <p class="text-[11px] text-slate-500">
+                  ${state.layers.backend ? '✅ เชื่อม game.db แล้ว (ข้อมูลปลอดภัย)' : '⚠️ เล่นในเครื่องเดียว (รีเฟรชแล้วหาย)'}
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="rounded-xl bg-white px-3 py-1.5 shadow-sm border border-slate-200 text-right">
+                  <div class="text-[10px] font-semibold text-slate-400 leading-none">เงินคงเหลือ</div>
+                  <div class="text-sm font-extrabold text-emerald-600 leading-tight">${state.money.toLocaleString()}฿</div>
+                </div>
+                <div class="rounded-xl bg-white px-2.5 py-1.5 shadow-sm border border-slate-200 text-center min-w-[46px]">
+                  <div class="text-[10px] font-semibold text-slate-400 leading-none">เต๋า</div>
+                  <div id="dice-display" class="text-sm font-extrabold text-indigo-600 leading-tight">${state.dice ?? '-'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="board-grid mb-3.5">
+              ${tiles.map(t => {
+                const here = t.id === state.pos;
+                const own = state.owned.includes(t.id);
+                return `
+                  <div class="board-tile ${here ? 'is-current' : ''} ${own ? 'is-owned' : ''}">
+                    ${here ? `<span class="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-indigo-600 px-2 py-0.5 text-[9px] font-bold text-white shadow">🧍 คุณ</span>` : ''}
+                    ${own ? `<span class="absolute top-1 right-1 text-[10px]" title="ซื้อแล้ว">🏠</span>` : ''}
+                    <div class="text-xl mt-1">${t.icon}</div>
+                    <div class="mt-0.5 truncate text-[11px] font-bold text-slate-800">${t.name}</div>
+                    <div class="text-[10px] font-semibold ${t.price > 0 ? 'text-slate-500' : 'text-amber-600'}">
+                      ${t.price > 0 ? `${t.price}฿` : (t.type === 'bonus' ? '+250฿' : '+300฿/รอบ')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="mb-3 rounded-xl bg-white/90 px-3 py-2 text-xs font-medium text-slate-700 border border-slate-200/80">
+              ${state.lastMsg}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="preview-roll-btn" type="button" class="btn-roll flex-1 text-sm">
+                ทอยเต๋า 🎲
+              </button>
+              <button id="preview-buy-btn" type="button" class="btn-buy text-sm" ${state.layers.js && !canBuy ? 'disabled' : ''}>
+                ${currentTile.type === 'land'
+                  ? (state.owned.includes(currentTile.id) ? 'เป็นเจ้าของแล้ว 🏠' : `ซื้อที่ดิน (${currentTile.price}฿)`)
+                  : 'ซื้อไม่ได้'}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('preview-roll-btn')?.addEventListener('click', handleRollDice);
+      document.getElementById('preview-buy-btn')?.addEventListener('click', handleBuyTile);
+
+      const hintEl = document.getElementById('preview-hint');
+      if (!state.layers.js) {
+        hintEl.textContent = 'ลองกดปุ่ม "ทอยเต๋า" ดูสิ จะเห็นว่ายังไม่ทำงานเพราะขาด app.js';
+      } else if (!state.layers.backend) {
+        hintEl.textContent = 'ลองซื้อที่ดินแล้วกด 🔄 F5 ดูสิ ข้อมูลจะหายเพราะไม่มี DB';
+      } else {
+        hintEl.textContent = 'ครบเครื่องแล้ว! ซื้อที่ดินแล้วลองกด 🔄 F5 ได้เลย ข้อมูลไม่หาย ✅';
+      }
+    }
+
+    function renderJsonControls() {
+      const card = document.getElementById('json-control-card');
+      card.classList.toggle('hidden', !state.layers.json);
+      if (!state.layers.json) return;
+
+      card.querySelectorAll('.theme-btn').forEach(btn => {
+        const isSelected = btn.dataset.theme === state.jsonTheme;
+        btn.className = isSelected
+          ? 'theme-btn rounded-xl border border-amber-500 bg-amber-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition'
+          : 'theme-btn rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition';
+      });
+    }
+
+    function renderBackendPanel() {
+      const panel = document.getElementById('backend-panel');
+      panel.classList.toggle('hidden', !state.layers.backend);
+      if (!state.layers.backend) return;
+
+      document.getElementById('server-logs').innerHTML = state.serverLogs
+        .map(line => `<div class="${line.includes('400') ? 'text-rose-300' : line.includes('200') ? 'text-emerald-300' : 'text-sky-300'}">${line}</div>`)
+        .join('');
+
+      document.getElementById('db-rows').innerHTML = state.db.history
+        .map(row => `
+          <tr class="bg-white hover:bg-purple-50/40">
+            <td class="px-2 py-1.5 text-slate-400 font-mono">${row.seq}</td>
+            <td class="px-2 py-1.5 text-slate-700 font-medium">${row.action}</td>
+            <td class="px-2 py-1.5 text-right font-bold text-emerald-600">${row.money.toLocaleString()}฿</td>
+          </tr>
+        `).join('');
+    }
+
+    function renderCodeInspector() {
+      const tabsEl = document.getElementById('code-tabs');
+      tabsEl.innerHTML = LAYER_META.map(m => {
+        const isActive = state.activeTab === m.key;
+        const isOn = state.layers[m.key];
+        return `
+          <button data-tab="${m.key}" type="button" class="flex items-center gap-1.5 whitespace-nowrap rounded-t-lg px-3 py-2 text-xs font-bold transition ${
+            isActive ? 'bg-slate-900 text-white border-t border-x border-slate-700' : 'text-slate-400 hover:text-slate-200'
+          }">
+            <span class="h-2 w-2 rounded-full ${isOn ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
+            <span class="mono">${m.file}</span>
+          </button>
+        `;
+      }).join('');
+
+      const meta = LAYER_META.find(m => m.key === state.activeTab);
+      const isOn = state.layers[meta.key];
+      const badge = document.getElementById('code-file-badge');
+      badge.textContent = `${meta.icon} ${meta.label}`;
+      badge.className = 'rounded-md px-2 py-0.5 text-[11px] font-bold ' + (isOn ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400');
+      document.getElementById('code-file-desc').textContent = isOn ? `เปิดใช้งานอยู่ — ${meta.role}` : `ปิดอยู่ — ลองกดเปิดเพื่อดูผลบนหน้าจอซ้าย`;
+
+      const toggleBtn = document.getElementById('btn-toggle-active-code');
+      if (meta.locked) {
+        toggleBtn.textContent = 'ไฟล์ฐาน (เปิดตลอด)';
+        toggleBtn.className = 'rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-400 cursor-default';
+      } else {
+        toggleBtn.textContent = isOn ? 'ปิดไฟล์นี้ชั่วคราว' : 'เปิดไฟล์นี้เลย!';
+        toggleBtn.className = isOn
+          ? 'rounded-lg border border-rose-500/50 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-300 hover:bg-rose-500/20 transition'
+          : 'rounded-lg border border-emerald-500 bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 transition';
+      }
+
+      document.getElementById('code-display').innerHTML = getCodeSnippet(meta.key);
+
+      tabsEl.querySelectorAll('[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          renderCodeInspector();
+        });
+      });
+    }
+
+    function renderAll() {
+      renderLayerControls();
+      renderStatusBanner();
+      renderPreview();
+      renderJsonControls();
+      renderBackendPanel();
+      renderCodeInspector();
+    }
+
+    // ---------- Global Event Listeners ----------
+    document.getElementById('step-buttons').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-step]');
+      if (!btn) return;
+      const step = Number(btn.dataset.step);
+      state.layers = {
+        html: true,
+        css: step >= 2,
+        js: step >= 3,
+        json: step >= 4,
+        backend: step >= 5,
+      };
+      state.activeTab = ['html', 'css', 'js', 'json', 'backend'][step - 1];
+      if (step >= 5) {
+        state.db.money = state.money;
+        state.db.pos = state.pos;
+        state.db.owned = [...state.owned];
+        addServerLog('[ONLINE] เปิดระบบหลังบ้านและฐานข้อมูลแล้ว');
+      }
+      playBeep(360 + step * 70, 0.07, 'sine');
+      renderAll();
+    });
+
+    document.getElementById('btn-all-on').addEventListener('click', () => {
+      state.layers = { html: true, css: true, js: true, json: true, backend: true };
+      state.activeTab = 'backend';
+      state.db.money = state.money;
+      state.db.pos = state.pos;
+      state.db.owned = [...state.owned];
+      addServerLog('[FULL STACK] เปิดครบทั้ง 5 ไฟล์แล้ว!');
+      playBeep(523, 0.07, 'triangle');
+      setTimeout(() => playBeep(659, 0.07, 'triangle'), 70);
+      setTimeout(() => playBeep(784, 0.12, 'triangle'), 140);
+      showToast('เปิดครบทั้ง 5 ไฟล์พร้อมกันแล้ว! ลองเล่นได้เลย ✨', 'ok');
+      renderAll();
+    });
+
+    document.getElementById('btn-toggle-active-code').addEventListener('click', () => {
+      const key = state.activeTab;
+      if (key === 'html') return;
+      state.layers[key] = !state.layers[key];
+      playBeep(state.layers[key] ? 580 : 320, 0.06, 'sine');
+      if (key === 'backend' && state.layers.backend) {
+        state.db.money = state.money;
+        state.db.pos = state.pos;
+        state.db.owned = [...state.owned];
+        addServerLog('[ONLINE] เชื่อมต่อ server.py และ game.db แล้ว');
+      }
+      renderAll();
+    });
+
+    document.getElementById('json-control-card').addEventListener('click', (e) => {
+      const btn = e.target.closest('.theme-btn');
+      if (!btn) return;
+      state.jsonTheme = btn.dataset.theme;
+      state.owned = [];
+      state.pos = 0;
+      state.lastMsg = `สลับข้อมูลกระดานเป็นธีม "${JSON_THEMES[state.jsonTheme].label}" จาก board.json แล้ว!`;
+      if (state.layers.backend) {
+        addServerLog(`GET /board.json?theme=${state.jsonTheme} → 200 OK`);
+        syncToDb(`เปลี่ยนธีม → ${JSON_THEMES[state.jsonTheme].label}`);
+      }
+      playBeep(620, 0.07, 'sine');
+      renderAll();
+    });
+
+    document.getElementById('btn-sim-refresh').addEventListener('click', handleSimRefresh);
+    document.getElementById('btn-reset-game').addEventListener('click', handleResetGame);
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      state.muted = !state.muted;
+      document.getElementById('btn-mute').textContent = state.muted ? '🔇 เสียง: ปิด' : '🔊 เสียง: เปิด';
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
